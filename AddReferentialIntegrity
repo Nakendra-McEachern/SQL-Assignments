@@ -1,0 +1,246 @@
+-- Question 1
+-- Add a foreign key constraint to ORDERS.
+-- This ensures that every USERID in ORDERS exists in USERBASE.
+-- Nakendra McEachern
+
+ALTER TABLE orders
+ADD CONSTRAINT fk_orders_user
+FOREIGN KEY (userid)
+REFERENCES userbase(userid);
+
+-- Question 1
+-- Add a foreign key constraint to REVIEWS.
+-- This ensures that every USERID in REVIEWS exists in USERBASE.
+-- Nakendra McEachern
+
+ALTER TABLE reviews
+ADD CONSTRAINT fk_reviews_user
+FOREIGN KEY (userid)
+REFERENCES userbase(userid);
+
+-- Question 1
+-- Add a foreign key constraint to USERLIBRARY.
+-- This ensures that every USERID in USERLIBRARY exists in USERBASE.
+-- Nakendra McEachern
+
+ALTER TABLE userlibrary
+ADD CONSTRAINT fk_userlibrary_user
+FOREIGN KEY (userid)
+REFERENCES userbase(userid);
+
+-- Question 2
+-- Display the full name and username of users who are at least 18 years old.
+-- The full name is created by combining FIRSTNAME and LASTNAME.
+-- Nakendra McEachern
+
+SELECT firstname || ' ' || lastname AS full_name,
+       username
+FROM userbase
+WHERE MONTHS_BETWEEN(SYSDATE, birthday) / 12 >= 18;
+
+-- Question 3
+-- Find the maximum and average length of usernames in USERBASE.
+-- LENGTH counts how many characters are in each username.
+-- Nakendra McEachern
+
+SELECT MAX(LENGTH(username)) AS max_username_length,
+       AVG(LENGTH(username)) AS avg_username_length
+FROM userbase;
+
+-- Question 4
+-- Display security questions that start with 'What is' or 'What was'.
+-- Nakendra McEachern
+
+SELECT question
+FROM securityquestion
+WHERE question LIKE 'What is%'
+   OR question LIKE 'What was%';
+
+-- Question 5
+-- Display each product, its lowest rating, and the number of reviews.
+-- Results are ordered by the number of reviews from highest to lowest.
+-- Nakendra McEachern
+
+SELECT productcode,
+       MIN(rating) AS lowest_rating,
+       COUNT(*) AS review_count
+FROM reviews
+GROUP BY productcode
+ORDER BY review_count DESC;
+
+-- Question 6
+-- Display products ranked in position 1 on users' wishlists.
+-- Count how many users ranked each product at position 1.
+-- Nakendra McEachern
+
+SELECT productcode,
+       COUNT(userid) AS user_count
+FROM wishlist
+WHERE position = 1
+GROUP BY productcode;
+
+-- Question 7
+-- Display each user and the total amount they spent in ORDERS.
+-- Nakendra McEachern
+
+SELECT userid,
+       SUM(price) AS total_spent
+FROM orders
+GROUP BY userid;
+
+-- Question 8
+-- Display total gross profit by purchase date.
+-- Results are sorted from highest profit to lowest profit.
+-- Nakendra McEachern
+
+SELECT purchasedate,
+       SUM(price) AS gross_profit
+FROM orders
+GROUP BY purchasedate
+ORDER BY gross_profit DESC;
+
+-- Question 9
+-- Display the top 5 games with the most total hours played.
+-- Nakendra McEachern
+
+SELECT productcode,
+       SUM(hoursplayed) AS total_hours_played
+FROM userlibrary
+GROUP BY productcode
+ORDER BY total_hours_played DESC
+FETCH FIRST 5 ROWS ONLY;
+
+-- Question 10
+-- Create a view showing each USERID and the total number of infractions.
+-- Results are sorted from highest infraction count to lowest.
+-- Nakendra McEachern
+
+CREATE VIEW vw_user_infraction_count AS
+SELECT userid,
+       COUNT(*) AS infraction_count
+FROM infractions
+GROUP BY userid
+ORDER BY COUNT(*) DESC;
+
+-- Question 11
+-- Create a view showing how many times each user committed each rule violation.
+-- Nakendra McEachern
+
+CREATE VIEW vw_user_rule_count AS
+SELECT userid,
+       rulenum,
+       COUNT(*) AS times_broken
+FROM infractions
+GROUP BY userid,
+         rulenum;
+
+-- Question 12
+-- Display each rule number, penalty assigned,
+-- and the number of times that penalty was assigned.
+-- Nakendra McEachern
+
+SELECT rulenum,
+       penalty,
+       COUNT(*) AS penalty_count
+FROM infractions
+GROUP BY rulenum,
+         penalty
+ORDER BY rulenum;
+
+-- Question 13
+-- Display average, maximum, and minimum time between DATEUPDATED and DATESUBMITTED
+-- for tickets with a CLOSED status.
+-- Nakendra McEachern
+
+SELECT AVG(dateupdated - datesubmitted) AS avg_turnaround_days,
+       MAX(dateupdated - datesubmitted) AS max_turnaround_days,
+       MIN(dateupdated - datesubmitted) AS min_turnaround_days
+FROM tickets
+WHERE status = 'CLOSED';
+
+-- Question 14
+-- Display EMAIL, ISSUE, and count of NEW tickets grouped by DATESUBMITTED.
+-- Nakendra McEachern
+
+SELECT email,
+       issue,
+       datesubmitted,
+       COUNT(*) AS issue_count
+FROM tickets
+WHERE status = 'NEW'
+GROUP BY email,
+         issue,
+         datesubmitted
+ORDER BY issue_count;
+
+
+
+-- Question 15
+-- Display users whose password contains their first name or last name.
+-- Nakendra McEachern
+
+SELECT userid,
+       firstname,
+       lastname,
+       username,
+       password
+FROM userbase
+WHERE UPPER(password) LIKE '%' || UPPER(firstname) || '%'
+   OR UPPER(password) LIKE '%' || UPPER(lastname) || '%';
+
+-- Question 16
+-- Display each publisher and the average price of their products.
+-- Sort alphabetically by publisher.
+-- Nakendra McEachern
+
+SELECT publisher,
+       AVG(price) AS average_price
+FROM products
+GROUP BY publisher
+ORDER BY publisher;
+
+
+-- Question 17
+-- Create a view showing product name and discounted price
+-- for products released more than 5 years ago.
+-- Nakendra McEachern
+
+CREATE VIEW vw_old_product_discounts AS
+SELECT productname,
+       price,
+       price * 0.75 AS discounted_price
+FROM products
+WHERE releasedate < ADD_MONTHS(SYSDATE, -60);
+
+-- Question 18
+-- Calculate maximum and minimum price by genre.
+-- Nakendra McEachern
+
+SELECT genre,
+       MAX(price) AS maximum_price,
+       MIN(price) AS minimum_price
+FROM products
+GROUP BY genre;
+
+
+-- Question 19
+-- Create a view showing chat messages sent within the last 7 days.
+-- Nakendra McEachern
+
+CREATE VIEW vw_recent_chatlog AS
+SELECT *
+FROM chatlog
+WHERE datesent BETWEEN SYSDATE - 7 AND SYSDATE;
+
+-- Question 20
+-- Create a view showing users with penalties assigned
+-- within the last month.
+-- Nakendra McEachern
+
+CREATE VIEW vw_recent_penalties AS
+SELECT userid,
+       dateassigned,
+       penalty
+FROM infractions
+WHERE penalty IS NOT NULL
+AND dateassigned >= ADD_MONTHS(SYSDATE, -1);
