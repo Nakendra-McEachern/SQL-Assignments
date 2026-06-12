@@ -1,0 +1,172 @@
+-- Nakendra McEachern
+-- DisplayAssortedData
+
+-- Question 1
+SELECT userid
+FROM userbase
+MINUS
+SELECT userid
+FROM orders;
+
+-- Question 2
+SELECT productcode
+FROM productlist
+MINUS
+SELECT productcode
+FROM reviews;
+
+-- Question 3
+SELECT userbase.*,
+       CASE
+           WHEN MONTHS_BETWEEN(SYSDATE, birthday)/12 >= 18
+           THEN 'Adult'
+           ELSE 'Minor'
+       END AS age_status
+FROM userbase;
+
+-- Question 4
+SELECT productlist.*,
+       CASE
+           WHEN price <= 20
+           THEN 'On Sale'
+           ELSE 'Base Price'
+       END AS price_status
+FROM productlist;
+
+-- Question 5
+SELECT userid
+FROM userlibrary
+WHERE productcode = 'GAME6'
+INTERSECT
+SELECT userid
+FROM userprofile
+WHERE imagefile IS NOT NULL;
+
+-- Question 6
+SELECT productcode
+FROM wishlist
+WHERE position IN (1,2)
+INTERSECT
+SELECT productcode
+FROM reviews
+WHERE rating >= 3;
+
+-- Question 7
+SELECT u1.username,
+       u1.birthday,
+       u2.username
+FROM userbase u1
+JOIN userbase u2
+ON u1.birthday = u2.birthday
+AND u1.userid < u2.userid;
+
+-- Question 8
+SELECT *
+FROM userlibrary
+CROSS JOIN wishlist;
+
+-- Question 9
+SELECT 'USER' AS record_type,
+       TO_CHAR(userid) AS id_value,
+       username AS name_value
+FROM userbase
+UNION ALL
+SELECT 'PRODUCT',
+       productcode,
+       productname
+FROM productlist;
+
+-- Question 10
+SELECT 'CHATLOG' AS activity_type,
+       userid
+FROM chatlog
+UNION ALL
+SELECT 'PROFILE',
+       userid
+FROM userprofile;
+
+-- Question 11
+SELECT username
+FROM userbase
+MINUS
+SELECT u.username
+FROM userbase u
+JOIN infractions i
+ON u.userid = i.userid;
+
+-- Question 12
+SELECT title,
+       description
+FROM communityrules
+MINUS
+SELECT c.title,
+       c.description
+FROM communityrules c
+JOIN infractions i
+ON c.rulenum = i.rulenum;
+
+-- Question 13
+SELECT u.username,
+       u.email
+FROM userbase u
+JOIN infractions i
+ON u.userid = i.userid
+WHERE i.penalty IS NOT NULL;
+
+-- Question 14
+SELECT TRUNC(dateassigned)
+FROM infractions
+INTERSECT
+SELECT TRUNC(datesubmitted)
+FROM usersupport;
+
+-- Question 15
+SELECT c.title,
+       i.penalty
+FROM communityrules c
+LEFT JOIN infractions i
+ON c.rulenum = i.rulenum;
+
+-- Question 16
+SELECT communityrules.*,
+       CASE
+           WHEN severitypoint >= 10
+           THEN 'Bannable'
+           ELSE 'Appealable'
+       END AS rule_status
+FROM communityrules;
+
+-- Question 17
+SELECT usersupport.*,
+       CASE
+           WHEN UPPER(status) <> 'CLOSED'
+           AND dateupdated < SYSDATE - 7
+           THEN 'High Priority'
+           ELSE 'Normal Priority'
+       END AS priority_status
+FROM usersupport;
+
+-- Question 18
+SELECT *
+FROM usersupport
+CROSS JOIN infractions;
+
+-- Question 19
+SELECT u1.ticketid,
+       u2.ticketid,
+       u1.dateupdated
+FROM usersupport u1
+JOIN usersupport u2
+ON TRUNC(u1.dateupdated) = TRUNC(u2.dateupdated)
+AND u1.ticketid < u2.ticketid
+WHERE UPPER(u1.status) = 'CLOSED'
+AND UPPER(u2.status) = 'CLOSED';
+
+-- Question 20
+SELECT 'USERBASE' AS activity_type,
+       TO_CHAR(userid) AS activity_id
+FROM userbase
+UNION ALL
+SELECT 'INFRACTION',
+       TO_CHAR(userid)
+FROM infractions;
